@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Unintentional Villain</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #120e16;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #game-container {
+            width: 800px;
+            margin-top: 20px;
+            background: #110d1a;
+            border: 4px solid #5a3d75;
+            box-shadow: 0 0 25px rgba(0,0,0,0.9);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+        }
+        #ui-top {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 20px;
+            background: #251833;
+            border-bottom: 2px solid #5a3d75;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px #000;
+        }
+        #viewport-container {
+            position: relative;
+            width: 800px;
+            height: 360px;
+            background: #09060d;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        #ui-bottom {
+            background: #191222;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-top: 2px solid #5a3d75;
+        }
+        #hand {
+            display: flex;
+            gap: 15px;
+            min-height: 150px;
+            justify-content: center;
+            width: 100%;
+            margin-bottom: 12px;
+        }
+        .card {
+            width: 110px;
+            height: 150px;
+            background: linear-gradient(135deg, #4c2d75, #221236);
+            border: 2px solid #8e54cc;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 10px;
+            box-sizing: border-box;
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+            user-select: none;
+        }
+        .card:hover {
+            transform: translateY(-15px) scale(1.05);
+            box-shadow: 0 10px 20px rgba(142, 84, 204, 0.5);
+            border-color: #d1b3ff;
+        }
+        .card-title {
+            font-size: 13px;
+            font-weight: bold;
+            text-align: center;
+            border-bottom: 1px solid #633b94;
+            padding-bottom: 4px;
+            color: #ebd9ff;
+        }
+        .card-cost {
+            background: #ffcc00;
+            color: #111;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            align-self: flex-end;
+            box-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+        }
+        .card-desc {
+            font-size: 11px;
+            text-align: center;
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ccc;
+            line-height: 1.2;
+        }
+        #controls {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            align-items: center;
+            padding: 0 10px;
+            box-sizing: border-box;
+        }
+        .btn {
+            background: #793fa3;
+            color: white;
+            border: 1px solid #aa66e3;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn:hover {
+            background: #934fc4;
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+        #log {
+            font-size: 13px;
+            color: #bfa3d4;
+            max-height: 40px;
+            width: 50%;
+            text-align: center;
+            font-style: italic;
+        }
+        #boss-hp { color: #ff5252; }
+        #boss-block { color: #29b6f6; }
+        #boss-energy { color: #ffd54f; }
+    </style>
+</head>
+<body>
+
+    <h1 style="margin: 15px 0 2px 0; color: #cc99ff; letter-spacing: 2px;">THE UNINTENTIONAL VILLAIN</h1>
+    <p style="margin: 0 0 15px 0; color: #8d7b9c; font-size: 14px;">Defend your domain. Crush the intruders.</p>
+
+    <div id="game-container">
+        <div id="ui-top">
+            <div id="boss-hp">Lair Core: 100/100</div>
+            <div id="boss-block">Shield: 0</div>
+            <div id="boss-energy">Energy: 3/3</div>
+        </div>
+
+        <div id="viewport-container">
+            <canvas id="gameCanvas" width="800" height="360"></canvas>
+        </div>
+
+        <div id="ui-bottom">
+            <div id="hand"></div>
+            <div id="controls">
+                <div style="font-size: 14px; color: #9c8da8;">Deck: <span id="deck-count">0</span> | Discard: <span id="discard-count">0</span></div>
+                <div id="log">The dynamic battle log initializes...</div>
+                <button class="btn" id="end-turn-btn">End Turn</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Central Archetypes of Cards
+        const CARD_TEMPLATES = [
+            { name: "Acid Splash", cost: 1, effect: (target) => { if(target) target.hp -= 18; logAction(`Dealt 18 acid damage to ${target ? target.name : 'nobody'}`); }, desc: "Deal 18 DMG to the closest hero." },
+            { name: "Spike Trap", cost: 1, effect: () => { state.heroes.forEach(h => { if(h.distance > 50) { h.hp -= 15; logAction(`Spike trap pierced ${h.name} for 15 dmg`); } }); }, desc: "Deal 15 DMG to all distant heroes." },
+            { name: "Dark Fortify", cost: 1, effect: () => { state.block += 20; logAction("Channeled 20 Void Shielding"); }, desc: "Gain 20 Shield." },
+            { name: "Boulder Toss", cost: 2, effect: (target) => { if(target) { target.hp -= 35; target.distance = Math.min(100, target.distance + 25); logAction(`Smashed ${target.name} for 35 dmg & knocked them back!`); } }, desc: "Heavy 35 DMG + Knocks back nearest hero." }
+        ];
+
+        let state = {
+            bossHp: 100,
+            maxHp: 100,
+            energy: 3,
+            maxEnergy: 3,
+            block: 0,
+            deck: [],
+            hand: [],
+            discard: [],
+            heroes: [],
+            wave: 1
+        };
+
+        function logAction(msg) {
+            document.getElementById('log').innerText = msg;
+        }
+
+        function initDeck() {
+            state.deck = [];
+            // Spawn 3 of each card type into starting deck
+            for(let i = 0; i < 3; i++) {
+                CARD_TEMPLATES.forEach(c => state.deck.push({...c, id: Math.random()}));
+            }
+            shuffle(state.deck);
+        }
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function spawnWave() {
+            state.heroes = [
+                { name: "Fighter", hp: 45, maxHp: 45, distance: 85, speed: 15, damage: 14, color: '#3498db' },
+                { name: "Rogue", hp: 30, maxHp: 30, distance: 100, speed: 22, damage: 9, color: '#e67e22' }
+            ];
+            logAction(`Wave ${state.wave} has breached the outer gate!`);
+        }
+
+        function drawCards(count) {
+            for(let i = 0; i < count; i++) {
+                if(state.deck.length === 0) {
+                    state.deck = [...state.discard];
+                    state.discard = [];
+                    shuffle(state.deck);
+                }
+                if(state.deck.length > 0 && state.hand.length < 5) {
+                    state.hand.push(state.deck.pop());
+                }
+            }
+            renderHand();
+            updateUI();
+        }
+
+        function renderHand() {
+            const handDiv = document.getElementById('hand');
+            handDiv.innerHTML = '';
+            state.hand.forEach((card, index) => {
+                const cardEl = document.createElement('div');
+                cardEl.className = 'card';
+                cardEl.innerHTML = `
+                    <div class="card-title">${card.name}</div>
+                    <div class="card-desc">${card.desc}</div>
+                    <div class="card-cost">${card.cost}</div>
+                `;
+                cardEl.onclick = () => playCard(index);
+                handDiv.appendChild(cardEl);
+            });
+        }
+
+        function playCard(index) {
+            const card = state.hand[index];
+            if(state.energy >= card.cost) {
+                state.energy -= card.cost;
+                
+                let target = getClosestHero();
+                card.effect(target);
+                
+                // Clear out defeated targets
+                state.heroes = state.heroes.filter(h => h.hp > 0);
+                
+                state.hand.splice(index, 1);
+                state.discard.push(card);
+                
+                renderHand();
+                updateUI();
+                drawView();
+                
+                if(state.heroes.length === 0) {
+                    state.wave++;
+                    spawnWave();
+                    drawView();
+                }
+            } else {
+                logAction("Insufficient energy!");
+            }
+        }
+
+        function getClosestHero() {
+            if (state.heroes.length === 0) return null;
+            return state.heroes.reduce((closest, current) => current.distance < closest.distance ? current : closest);
+        }
+
+        function updateUI() {
+            document.getElementById('boss-hp').innerText = `Lair Core: ${state.bossHp}/${state.maxHp}`;
+            document.getElementById('boss-block').innerText = `Shield: ${state.block}`;
+            document.getElementById('boss-energy').innerText = `Energy: ${state.energy}/${state.maxEnergy}`;
+            document.getElementById('deck-count').innerText = state.deck.length;
+            document.getElementById('discard-count').innerText = state.discard.length;
+        }
+
+        function endTurn() {
+            // Processing incoming heroes
+            state.heroes.forEach(h => {
+                h.distance -= h.speed;
+                if(h.distance <= 15) {
+                    h.distance = 15; // Reached your throne bounds
+                    let damageDealt = h.damage;
+                    if(state.block >= damageDealt) {
+                        state.block -= damageDealt;
+                        logAction(`${h.name} struck your shields for ${damageDealt}!`);
+                    } else {
+                        damageDealt -= state.block;
+                        state.block = 0;
+                        state.bossHp -= damageDealt;
+                        logAction(`${h.name} bypassed shields to deal ${damageDealt} directly to Core!`);
+                    }
+                } else {
+                    logAction(`${h.name} moves closer...`);
+                }
+            });
+            
+            if(state.bossHp <= 0) {
+                logAction("DEFEAT! The heroes pillaged your treasures.");
+                alert("The dungeon has fallen! Resetting simulation.");
+                resetGame();
+                return;
+            }
+            
+            // End of turn refreshing
+            state.energy = state.maxEnergy;
+            state.block = 0; // Shield decays at end of round
+            state.discard.push(...state.hand);
+            state.hand = [];
+            
+            drawCards(3);
+            drawView();
+        }
+
+        document.getElementById('end-turn-btn').onclick = endTurn;
+
+        // Perspective Layout Engine for the Canvas
+        function drawView() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            
+            // Draw Far Hallway Exit Wall
+            ctx.fillStyle = '#170f21';
+            ctx.fillRect(cx - 60, cy - 40, 120, 80);
+            
+            // Draw Perspective Corridor Outlines
+            ctx.strokeStyle = '#4c3166';
+            ctx.lineWidth = 2;
+            
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(cx - 60, cy - 40); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, canvas.height); ctx.lineTo(cx - 60, cy + 40); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(canvas.width, 0); ctx.lineTo(cx + 60, cy - 40); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(canvas.width, canvas.height); ctx.lineTo(cx + 60, cy + 40); ctx.stroke();
+            
+            // Render Floor Tiles Lines for Depth Reference
+            ctx.strokeStyle = '#291b3a';
+            for(let d = 20; d <= 100; d += 20) {
+                let ratio = (100 - d) / 100; 
+                let w = 120 + (canvas.width - 120) * ratio;
+                let h = 80 + (canvas.height - 80) * ratio;
+                ctx.beginPath();
+                ctx.moveTo(cx - w/2, cy + h/2);
+                ctx.lineTo(cx + w/2, cy + h/2);
+                ctx.stroke();
+            }
+            
+            // Order and Render Approaching Targets (Far targets drawn first)
+            let sortedHeroes = [...state.heroes].sort((a,b) => b.distance - a.distance);
+            
+            sortedHeroes.forEach(h => {
+                let t = (100 - h.distance) / 85; // Mapping normalized deep space scale
+                if (t < 0) t = 0; if (t > 1) t = 1;
+                
+                let entitySize = 16 + t * 85; 
+                let layoutOffset = (state.heroes.indexOf(h) - (state.heroes.length - 1)/2) * (35 * t + 15);
+                
+                let x = cx + layoutOffset;
+                let y = cy + 10 + t * 115; 
+                
+                // Drawing the Entity Avatar Symbol
+                ctx.fillStyle = h.color;
+                ctx.beginPath();
+                ctx.arc(x, y - entitySize/2, entitySize/2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Dynamic Health Indicator Bar
+                ctx.fillStyle = '#4a0d0d';
+                ctx.fillRect(x - entitySize/2, y - entitySize - 12, entitySize, 5);
+                ctx.fillStyle = '#2ecc71';
+                ctx.fillRect(x - entitySize/2, y - entitySize - 12, entitySize * (h.hp / h.maxHp), 5);
+                
+                // Entity Tag Identification Labels
+                ctx.fillStyle = '#ebd6ff';
+                ctx.font = `bold ${Math.max(11, entitySize/4.5)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText(h.name, x, y - entitySize - 20);
+                ctx.fillStyle = '#a68cb3';
+                ctx.fillText(`Dist: ${h.distance}`, x, y + 15);
+            });
+        }
+
+        function resetGame() {
+            state.bossHp = 100;
+            state.energy = 3;
+            state.block = 0;
+            state.wave = 1;
+            initDeck();
+            spawnWave();
+            state.hand = [];
+            state.discard = [];
+            drawCards(4);
+            drawView();
+        }
+
+        resetGame();
+    </script>
+</body>
+</html>
