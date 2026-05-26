@@ -3,429 +3,460 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Unintentional Villain</title>
+    <title>The Unintentional Villain - FPS Edition</title>
     <style>
         body {
             margin: 0;
-            background-color: #120e16;
+            background-color: #0b0711;
             color: #e0e0e0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Courier New', Courier, monospace;
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: flex-start;
+            justify-content: center;
             height: 100vh;
             overflow: hidden;
-        }
-        #game-container {
-            width: 800px;
-            margin-top: 20px;
-            background: #110d1a;
-            border: 4px solid #5a3d75;
-            box-shadow: 0 0 25px rgba(0,0,0,0.9);
-            border-radius: 8px;
-            display: flex;
-            flex-direction: column;
-        }
-        #ui-top {
-            display: flex;
-            justify-content: space-between;
-            padding: 12px 20px;
-            background: #251833;
-            border-bottom: 2px solid #5a3d75;
-            font-size: 18px;
-            font-weight: bold;
-            text-shadow: 1px 1px 2px #000;
-        }
-        #viewport-container {
-            position: relative;
-            width: 800px;
-            height: 360px;
-            background: #09060d;
-        }
-        canvas {
-            width: 100%;
-            height: 100%;
-            display: block;
-        }
-        #ui-bottom {
-            background: #191222;
-            padding: 15px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            border-top: 2px solid #5a3d75;
-        }
-        #hand {
-            display: flex;
-            gap: 15px;
-            min-height: 150px;
-            justify-content: center;
-            width: 100%;
-            margin-bottom: 12px;
-        }
-        .card {
-            width: 110px;
-            height: 150px;
-            background: linear-gradient(135deg, #4c2d75, #221236);
-            border: 2px solid #8e54cc;
-            border-radius: 6px;
-            cursor: pointer;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 10px;
-            box-sizing: border-box;
-            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
             user-select: none;
         }
-        .card:hover {
-            transform: translateY(-15px) scale(1.05);
-            box-shadow: 0 10px 20px rgba(142, 84, 204, 0.5);
-            border-color: #d1b3ff;
+        #game-container {
+            position: relative;
+            width: 800px;
+            height: 500px;
+            background: #000;
+            border: 4px solid #633b94;
+            box-shadow: 0 0 30px rgba(114, 47, 186, 0.4);
+            border-radius: 4px;
+            cursor: none; /* Hides default cursor inside the game window */
         }
-        .card-title {
-            font-size: 13px;
-            font-weight: bold;
-            text-align: center;
-            border-bottom: 1px solid #633b94;
-            padding-bottom: 4px;
-            color: #ebd9ff;
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
         }
-        .card-cost {
-            background: #ffcc00;
-            color: #111;
-            border-radius: 50%;
-            width: 22px;
-            height: 22px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 12px;
-            font-weight: bold;
-            align-self: flex-end;
-            box-shadow: 1px 1px 3px rgba(0,0,0,0.5);
-        }
-        .card-desc {
-            font-size: 11px;
-            text-align: center;
-            flex-grow: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #ccc;
-            line-height: 1.2;
-        }
-        #controls {
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px;
+            box-sizing: border-box;
             display: flex;
             justify-content: space-between;
-            width: 100%;
-            align-items: center;
-            padding: 0 10px;
-            box-sizing: border-box;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px #000;
+            pointer-events: none; /* Allows clicking through HUD elements */
         }
-        .btn {
+        .hud-element {
+            background: rgba(17, 10, 26, 0.75);
+            padding: 8px 15px;
+            border: 1px solid #4a2775;
+            border-radius: 4px;
+        }
+        #hp-display { color: #ff3333; }
+        #wave-display { color: #33fff3; }
+        #score-display { color: #ffcc00; }
+        
+        #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 5, 15, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        #game-over-screen.active {
+            opacity: 1;
+            pointer-events: auto;
+            cursor: default;
+        }
+        .restart-btn {
             background: #793fa3;
             color: white;
-            border: 1px solid #aa66e3;
-            padding: 12px 24px;
-            font-size: 16px;
+            border: 2px solid #aa66e3;
+            padding: 12px 30px;
+            font-size: 18px;
             font-weight: bold;
-            border-radius: 4px;
+            font-family: inherit;
             cursor: pointer;
-            transition: background 0.2s, transform 0.1s;
+            margin-top: 20px;
         }
-        .btn:hover {
-            background: #934fc4;
-        }
-        .btn:active {
-            transform: scale(0.98);
-        }
-        #log {
-            font-size: 13px;
-            color: #bfa3d4;
-            max-height: 40px;
-            width: 50%;
-            text-align: center;
-            font-style: italic;
-        }
-        #boss-hp { color: #ff5252; }
-        #boss-block { color: #29b6f6; }
-        #boss-energy { color: #ffd54f; }
+        .restart-btn:hover { background: #934fc4; }
     </style>
 </head>
 <body>
 
-    <h1 style="margin: 15px 0 2px 0; color: #cc99ff; letter-spacing: 2px;">THE UNINTENTIONAL VILLAIN</h1>
-    <p style="margin: 0 0 15px 0; color: #8d7b9c; font-size: 14px;">Defend your domain. Crush the intruders.</p>
-
+    <h1 style="margin: 0 0 10px 0; color: #a166e3; font-size: 24px; letter-spacing: 3px;">THE UNINTENTIONAL VILLAIN: LAIR DEFENSE</h1>
+    
     <div id="game-container">
-        <div id="ui-top">
-            <div id="boss-hp">Lair Core: 100/100</div>
-            <div id="boss-block">Shield: 0</div>
-            <div id="boss-energy">Energy: 3/3</div>
+        <canvas id="fpsCanvas" width="800" height="500"></canvas>
+        
+        <div id="hud">
+            <div id="hp-display" class="hud-element">LAIR CORE: 100</div>
+            <div id="wave-display" class="hud-element">WAVE: 1</div>
+            <div id="score-display" class="hud-element">KILLS: 0</div>
         </div>
 
-        <div id="viewport-container">
-            <canvas id="gameCanvas" width="800" height="360"></canvas>
-        </div>
-
-        <div id="ui-bottom">
-            <div id="hand"></div>
-            <div id="controls">
-                <div style="font-size: 14px; color: #9c8da8;">Deck: <span id="deck-count">0</span> | Discard: <span id="discard-count">0</span></div>
-                <div id="log">The dynamic battle log initializes...</div>
-                <button class="btn" id="end-turn-btn">End Turn</button>
-            </div>
+        <div id="game-over-screen" id="gameOverScreen">
+            <h2 style="color: #ff3333; font-size: 40px; margin: 0;">DUNGEON BREACHED</h2>
+            <p style="color: #aaa; margin: 10px 0;">The adventurers pillaged your hoard.</p>
+            <p id="final-stats" style="color: #ffcc00;"></p>
+            <button class="restart-btn" onclick="resetGame()">RE-AWAKEN BOSS</button>
         </div>
     </div>
 
+    <p style="color: #5d4d70; font-size: 12px; margin-top: 10px;">Aim with MOUSE. Left-Click to fire VOID BURST.</p>
+
     <script>
-        const canvas = document.getElementById('gameCanvas');
+        const canvas = document.getElementById('fpsCanvas');
         const ctx = canvas.getContext('2d');
+        const gameOverScreen = document.getElementById('game-over-screen');
 
-        // Central Archetypes of Cards
-        const CARD_TEMPLATES = [
-            { name: "Acid Splash", cost: 1, effect: (target) => { if(target) target.hp -= 18; logAction(`Dealt 18 acid damage to ${target ? target.name : 'nobody'}`); }, desc: "Deal 18 DMG to the closest hero." },
-            { name: "Spike Trap", cost: 1, effect: () => { state.heroes.forEach(h => { if(h.distance > 50) { h.hp -= 15; logAction(`Spike trap pierced ${h.name} for 15 dmg`); } }); }, desc: "Deal 15 DMG to all distant heroes." },
-            { name: "Dark Fortify", cost: 1, effect: () => { state.block += 20; logAction("Channeled 20 Void Shielding"); }, desc: "Gain 20 Shield." },
-            { name: "Boulder Toss", cost: 2, effect: (target) => { if(target) { target.hp -= 35; target.distance = Math.min(100, target.distance + 25); logAction(`Smashed ${target.name} for 35 dmg & knocked them back!`); } }, desc: "Heavy 35 DMG + Knocks back nearest hero." }
-        ];
-
-        let state = {
+        // Game Tracking State
+        let game = {
             bossHp: 100,
-            maxHp: 100,
-            energy: 3,
-            maxEnergy: 3,
-            block: 0,
-            deck: [],
-            hand: [],
-            discard: [],
+            score: 0,
+            wave: 1,
+            active: true,
+            mouseX: 400,
+            mouseY: 250,
             heroes: [],
-            wave: 1
+            projectiles: [],
+            particles: [],
+            texts: [],
+            spawnTimer: 0,
+            spawnInterval: 120 // Frames between hero spawns
         };
 
-        function logAction(msg) {
-            document.getElementById('log').innerText = msg;
-        }
+        // Hero blueprints
+        const HERO_TYPES = [
+            { name: "Squire", hp: 30, speed: 0.4, color: "#3498db", size: 30, baseScore: 10 },
+            { name: "Knight", hp: 65, speed: 0.25, color: "#95a5a6", size: 40, baseScore: 20 },
+            { name: "Thief", hp: 20, speed: 0.7, color: "#e67e22", size: 22, baseScore: 15 }
+        ];
 
-        function initDeck() {
-            state.deck = [];
-            // Spawn 3 of each card type into starting deck
-            for(let i = 0; i < 3; i++) {
-                CARD_TEMPLATES.forEach(c => state.deck.push({...c, id: Math.random()}));
-            }
-            shuffle(state.deck);
-        }
+        // Track mouse position inside canvas coordinates
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            game.mouseX = e.clientX - rect.left;
+            game.mouseY = e.clientY - rect.top;
+        });
 
-        function shuffle(array) {
-            for (let i = array.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [array[i], array[j]] = [array[j], array[i]];
-            }
-        }
+        // Fire spell on click
+        canvas.addEventListener('mousedown', (e) => {
+            if (!game.active) return;
 
-        function spawnWave() {
-            state.heroes = [
-                { name: "Fighter", hp: 45, maxHp: 45, distance: 85, speed: 15, damage: 14, color: '#3498db' },
-                { name: "Rogue", hp: 30, maxHp: 30, distance: 100, speed: 22, damage: 9, color: '#e67e22' }
-            ];
-            logAction(`Wave ${state.wave} has breached the outer gate!`);
-        }
+            // Trigger projectile from bottom center (Boss perspective)
+            game.projectiles.push({
+                startX: canvas.width / 2,
+                startY: canvas.height,
+                currentX: canvas.width / 2,
+                currentY: canvas.height,
+                targetX: game.mouseX,
+                targetY: game.mouseY,
+                progress: 0,
+                speed: 0.08 // Animation travel percentage per frame
+            });
 
-        function drawCards(count) {
-            for(let i = 0; i < count; i++) {
-                if(state.deck.length === 0) {
-                    state.deck = [...state.discard];
-                    state.discard = [];
-                    shuffle(state.deck);
-                }
-                if(state.deck.length > 0 && state.hand.length < 5) {
-                    state.hand.push(state.deck.pop());
-                }
-            }
-            renderHand();
-            updateUI();
-        }
+            // Quick recoil screen shake effect placeholder logic can scale here
+        });
 
-        function renderHand() {
-            const handDiv = document.getElementById('hand');
-            handDiv.innerHTML = '';
-            state.hand.forEach((card, index) => {
-                const cardEl = document.createElement('div');
-                cardEl.className = 'card';
-                cardEl.innerHTML = `
-                    <div class="card-title">${card.name}</div>
-                    <div class="card-desc">${card.desc}</div>
-                    <div class="card-cost">${card.cost}</div>
-                `;
-                cardEl.onclick = () => playCard(index);
-                handDiv.appendChild(cardEl);
+        function spawnHero() {
+            // Pick a random hero type, scale attributes mildly by current wave
+            const template = HERO_TYPES[Math.floor(Math.random() * HERO_TYPES.length)];
+            
+            game.heroes.push({
+                name: template.name,
+                maxHp: template.hp + (game.wave * 5),
+                hp: template.hp + (game.wave * 5),
+                speed: template.speed + (game.wave * 0.02),
+                color: template.color,
+                baseSize: template.size,
+                scoreValue: template.baseScore,
+                
+                // Position vectors: Z dictates depth (100 = background horizon, 0 = hit player)
+                z: 100, 
+                xOffset: (Math.random() * 160) - 80 // Spread them left/right along corridor axis
             });
         }
 
-        function playCard(index) {
-            const card = state.hand[index];
-            if(state.energy >= card.cost) {
-                state.energy -= card.cost;
-                
-                let target = getClosestHero();
-                card.effect(target);
-                
-                // Clear out defeated targets
-                state.heroes = state.heroes.filter(h => h.hp > 0);
-                
-                state.hand.splice(index, 1);
-                state.discard.push(card);
-                
-                renderHand();
-                updateUI();
-                drawView();
-                
-                if(state.heroes.length === 0) {
-                    state.wave++;
-                    spawnWave();
-                    drawView();
-                }
-            } else {
-                logAction("Insufficient energy!");
+        function createExplosion(x, y, color) {
+            for (let i = 0; i < 12; i++) {
+                game.particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    radius: Math.random() * 4 + 2,
+                    alpha: 1,
+                    decay: Math.random() * 0.03 + 0.02,
+                    color: color
+                });
             }
         }
 
-        function getClosestHero() {
-            if (state.heroes.length === 0) return null;
-            return state.heroes.reduce((closest, current) => current.distance < closest.distance ? current : closest);
+        function spawnFloatingText(text, x, y, color) {
+            game.texts.push({
+                text: text,
+                x: x,
+                y: y,
+                vy: -1,
+                alpha: 1,
+                color: color
+            });
         }
 
-        function updateUI() {
-            document.getElementById('boss-hp').innerText = `Lair Core: ${state.bossHp}/${state.maxHp}`;
-            document.getElementById('boss-block').innerText = `Shield: ${state.block}`;
-            document.getElementById('boss-energy').innerText = `Energy: ${state.energy}/${state.maxEnergy}`;
-            document.getElementById('deck-count').innerText = state.deck.length;
-            document.getElementById('discard-count').innerText = state.discard.length;
-        }
+        function checkHit(proj) {
+            // Check collisions against heroes matching projected target zone
+            for (let i = game.heroes.length - 1; i >= 0; i--) {
+                let h = game.heroes[i];
+                
+                // Calculate actual screen rendering projection geometry of the target
+                let t = (100 - h.z) / 100;
+                let cx = canvas.width / 2 + (h.xOffset * (1 + t * 4));
+                let cy = canvas.height / 2 + 20 + (t * 200);
+                let currentSize = h.baseSize * (0.2 + t * 1.8);
 
-        function endTurn() {
-            // Processing incoming heroes
-            state.heroes.forEach(h => {
-                h.distance -= h.speed;
-                if(h.distance <= 15) {
-                    h.distance = 15; // Reached your throne bounds
-                    let damageDealt = h.damage;
-                    if(state.block >= damageDealt) {
-                        state.block -= damageDealt;
-                        logAction(`${h.name} struck your shields for ${damageDealt}!`);
-                    } else {
-                        damageDealt -= state.block;
-                        state.block = 0;
-                        state.bossHp -= damageDealt;
-                        logAction(`${h.name} bypassed shields to deal ${damageDealt} directly to Core!`);
+                // Simple circular radius collision detection
+                let dist = Math.hypot(proj.targetX - cx, proj.targetY - (cy - currentSize/2));
+                if (dist < currentSize / 1.5) {
+                    // Critical hit variation based on accuracy center alignment
+                    let dmg = dist < currentSize / 4 ? 35 : 20;
+                    h.hp -= dmg;
+
+                    createExplosion(cx, cy - currentSize/2, '#bf33ff');
+                    spawnFloatingText(dmg === 35 ? "CRIT! -35" : "-20", cx, cy - currentSize - 10, dmg === 35 ? "#ffcc00" : "#ff66cc");
+
+                    // Clean up dead heroes
+                    if (h.hp <= 0) {
+                        createExplosion(cx, cy - currentSize/2, h.color);
+                        game.score += h.scoreValue;
+                        game.heroes.splice(i, 1);
+                        
+                        // Check wave progression thresholds
+                        if (game.score > 0 && game.score % 150 === 0) {
+                            game.wave++;
+                            game.spawnInterval = Math.max(40, game.spawnInterval - 15);
+                            spawnFloatingText(`WAVE ${game.wave} COMMENCING`, canvas.width/2, 120, '#33fff3');
+                        }
                     }
-                } else {
-                    logAction(`${h.name} moves closer...`);
+                    return true; // Register projectile impact interception
                 }
-            });
-            
-            if(state.bossHp <= 0) {
-                logAction("DEFEAT! The heroes pillaged your treasures.");
-                alert("The dungeon has fallen! Resetting simulation.");
-                resetGame();
-                return;
             }
-            
-            // End of turn refreshing
-            state.energy = state.maxEnergy;
-            state.block = 0; // Shield decays at end of round
-            state.discard.push(...state.hand);
-            state.hand = [];
-            
-            drawCards(3);
-            drawView();
+            return false;
         }
 
-        document.getElementById('end-turn-btn').onclick = endTurn;
+        function update() {
+            if (!game.active) return;
 
-        // Perspective Layout Engine for the Canvas
-        function drawView() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
+            // Spawning timeline intervals
+            game.spawnTimer++;
+            if (game.spawnTimer >= game.spawnInterval) {
+                spawnHero();
+                game.spawnTimer = 0;
+            }
+
+            // Progress heroes forward down the hallway (Z closer to 0)
+            for (let i = game.heroes.length - 1; i >= 0; i--) {
+                let h = game.heroes[i];
+                h.z -= h.speed;
+
+                if (h.z <= 2) {
+                    // Hero reached your throne platform! Inflict Core damage
+                    game.bossHp -= 15;
+                    spawnFloatingText("-15 CORE", canvas.width / 2, canvas.height - 100, "#ff3333");
+                    game.heroes.splice(i, 1);
+
+                    if (game.bossHp <= 0) {
+                        game.bossHp = 0;
+                        game.active = false;
+                        document.getElementById('final-stats').innerText = `Waves Survived: ${game.wave} | Intruders Slain: ${game.score / 10}`;
+                        gameOverScreen.classList.add('active');
+                    }
+                }
+            }
+
+            // Update real-time trajectory vector calculations for spell bursts
+            for (let i = game.projectiles.length - 1; i >= 0; i--) {
+                let p = game.projectiles[i];
+                p.progress += p.speed;
+
+                p.currentX = p.startX + (p.targetX - p.startX) * p.progress;
+                p.currentY = p.startY + (p.targetY - p.startY) * p.progress;
+
+                if (p.progress >= 1.0) {
+                    checkHit(p);
+                    game.projectiles.splice(i, 1);
+                }
+            }
+
+            // Update decorative particles physics elements
+            for (let i = game.particles.length - 1; i >= 0; i--) {
+                let p = game.particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= p.decay;
+                if (p.alpha <= 0) game.particles.splice(i, 1);
+            }
+
+            // Update active fading text instances
+            for (let i = game.texts.length - 1; i >= 0; i--) {
+                let t = game.texts[i];
+                t.y += t.vy;
+                t.alpha -= 0.02;
+                if (t.alpha <= 0) game.texts.splice(i, 1);
+            }
+
+            // Live synchronization to standard DOM text layers
+            document.getElementById('hp-display').innerText = `LAIR CORE: ${game.bossHp}`;
+            document.getElementById('wave-display').innerText = `WAVE: ${game.wave}`;
+            document.getElementById('score-display').innerText = `KILLS: ${game.score}`;
+        }
+
+        function draw() {
+            ctx.fillStyle = '#0a050f';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
             const cx = canvas.width / 2;
             const cy = canvas.height / 2;
-            
-            // Draw Far Hallway Exit Wall
-            ctx.fillStyle = '#170f21';
-            ctx.fillRect(cx - 60, cy - 40, 120, 80);
-            
-            // Draw Perspective Corridor Outlines
-            ctx.strokeStyle = '#4c3166';
+
+            // Draw Pseudo-3D Hallway environment framework wireframes
+            ctx.strokeStyle = '#321c4d';
             ctx.lineWidth = 2;
             
-            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(cx - 60, cy - 40); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(0, canvas.height); ctx.lineTo(cx - 60, cy + 40); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(canvas.width, 0); ctx.lineTo(cx + 60, cy - 40); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(canvas.width, canvas.height); ctx.lineTo(cx + 60, cy + 40); ctx.stroke();
+            // Back Wall Portal Entry Outline
+            ctx.strokeRect(cx - 50, cy - 30, 100, 60);
             
-            // Render Floor Tiles Lines for Depth Reference
-            ctx.strokeStyle = '#291b3a';
-            for(let d = 20; d <= 100; d += 20) {
-                let ratio = (100 - d) / 100; 
-                let w = 120 + (canvas.width - 120) * ratio;
-                let h = 80 + (canvas.height - 80) * ratio;
-                ctx.beginPath();
-                ctx.moveTo(cx - w/2, cy + h/2);
-                ctx.lineTo(cx + w/2, cy + h/2);
-                ctx.stroke();
-            }
-            
-            // Order and Render Approaching Targets (Far targets drawn first)
-            let sortedHeroes = [...state.heroes].sort((a,b) => b.distance - a.distance);
-            
+            // Structural Wall Corner Beams
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(cx - 50, cy - 30); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, canvas.height); ctx.lineTo(cx - 50, cy + 30); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(canvas.width, 0); ctx.lineTo(cx + 50, cy - 30); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(canvas.width, canvas.height); ctx.lineTo(cx + 50, cy + 30); ctx.stroke();
+
+            // Render Hero targets (Slowing rendering order from furthest depth down to front camera)
+            let sortedHeroes = [...game.heroes].sort((a, b) => b.z - a.z);
             sortedHeroes.forEach(h => {
-                let t = (100 - h.distance) / 85; // Mapping normalized deep space scale
-                if (t < 0) t = 0; if (t > 1) t = 1;
+                let t = (100 - h.z) / 100; // Depth scale factor calculation maps 0.0 to 1.0
                 
-                let entitySize = 16 + t * 85; 
-                let layoutOffset = (state.heroes.indexOf(h) - (state.heroes.length - 1)/2) * (35 * t + 15);
-                
-                let x = cx + layoutOffset;
-                let y = cy + 10 + t * 115; 
-                
-                // Drawing the Entity Avatar Symbol
+                // Perspective spacing formulas
+                let screenX = cx + (h.xOffset * (1 + t * 4));
+                let screenY = cy + 20 + (t * 210);
+                let currentSize = h.baseSize * (0.15 + t * 1.85);
+
+                // Drop shadows below incoming targets
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+                ctx.beginPath();
+                ctx.ellipse(screenX, screenY, currentSize / 1.5, currentSize / 5, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw standard placeholder round avatar graphic
                 ctx.fillStyle = h.color;
                 ctx.beginPath();
-                ctx.arc(x, y - entitySize/2, entitySize/2, 0, Math.PI * 2);
+                ctx.arc(screenX, screenY - currentSize / 2, currentSize / 2, 0, Math.PI * 2);
                 ctx.fill();
                 
-                // Dynamic Health Indicator Bar
-                ctx.fillStyle = '#4a0d0d';
-                ctx.fillRect(x - entitySize/2, y - entitySize - 12, entitySize, 5);
-                ctx.fillStyle = '#2ecc71';
-                ctx.fillRect(x - entitySize/2, y - entitySize - 12, entitySize * (h.hp / h.maxHp), 5);
-                
-                // Entity Tag Identification Labels
-                ctx.fillStyle = '#ebd6ff';
-                ctx.font = `bold ${Math.max(11, entitySize/4.5)}px sans-serif`;
-                ctx.textAlign = 'center';
-                ctx.fillText(h.name, x, y - entitySize - 20);
-                ctx.fillStyle = '#a68cb3';
-                ctx.fillText(`Dist: ${h.distance}`, x, y + 15);
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = Math.max(1, currentSize / 15);
+                ctx.stroke();
+
+                // Draw health status framework overhead indicator layers
+                if (h.z < 95) {
+                    let barW = currentSize * 1.2;
+                    let barH = Math.max(3, currentSize / 10);
+                    ctx.fillStyle = '#401010';
+                    ctx.fillRect(screenX - barW/2, screenY - currentSize - 12, barW, barH);
+                    ctx.fillStyle = '#2ecc71';
+                    ctx.fillRect(screenX - barW/2, screenY - currentSize - 12, barW * (h.hp / h.maxHp), barH);
+                }
             });
+
+            // Draw active void blast plasma streaks
+            game.projectiles.forEach(p => {
+                ctx.strokeStyle = '#bf33ff';
+                ctx.lineWidth = 4;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(p.currentX, p.currentY);
+                // Draw a small tail line vector representation tracking backwards
+                let tailX = p.currentX - (p.targetX - p.startX) * 0.05;
+                let tailY = p.currentY - (p.targetY - p.startY) * 0.05;
+                ctx.lineTo(tailX, tailY);
+                ctx.stroke();
+            });
+
+            // Draw floating explosion burst elements
+            game.particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.alpha;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1.0; // Reset canvas context state configuration modifications
+
+            // Draw UI floating floating hit tracking indicators
+            game.texts.forEach(t => {
+                ctx.fillStyle = t.color;
+                ctx.globalAlpha = t.alpha;
+                ctx.font = 'bold 14px "Courier New"';
+                ctx.textAlign = 'center';
+                ctx.fillText(t.text, t.x, t.y);
+            });
+            ctx.globalAlpha = 1.0;
+
+            // Draw interactive futuristic custom reticle crosshair overlay tracks
+            if (game.active) {
+                ctx.strokeStyle = '#33fff3';
+                ctx.lineWidth = 2;
+                
+                // Draw targeting ticks
+                ctx.beginPath();
+                ctx.arc(game.mouseX, game.mouseY, 12, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(game.mouseX - 18, game.mouseY); ctx.lineTo(game.mouseX - 6, game.mouseY);
+                ctx.moveTo(game.mouseX + 6, game.mouseY);  ctx.lineTo(game.mouseX + 18, game.mouseY);
+                ctx.moveTo(game.mouseX, game.mouseY - 18); ctx.lineTo(game.mouseX, game.mouseY - 6);
+                ctx.moveTo(game.mouseX, game.mouseY + 6);  ctx.lineTo(game.mouseX, game.mouseY + 18);
+                ctx.stroke();
+
+                // Core center dot pointer target marker
+                ctx.fillStyle = '#33fff3';
+                ctx.fillRect(game.mouseX - 1, game.mouseY - 1, 2, 2);
+            }
+        }
+
+        // Standard continuous system loop orchestration callbacks
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
         }
 
         function resetGame() {
-            state.bossHp = 100;
-            state.energy = 3;
-            state.block = 0;
-            state.wave = 1;
-            initDeck();
-            spawnWave();
-            state.hand = [];
-            state.discard = [];
-            drawCards(4);
-            drawView();
+            game.bossHp = 100;
+            game.score = 0;
+            game.wave = 1;
+            game.heroes = [];
+            game.projectiles = [];
+            game.particles = [];
+            game.texts = [];
+            game.spawnTimer = 0;
+            game.spawnInterval = 120;
+            game.active = true;
+            gameOverScreen.classList.remove('active');
         }
 
-        resetGame();
+        // Initialize execution setup
+        loop();
     </script>
 </body>
 </html>
